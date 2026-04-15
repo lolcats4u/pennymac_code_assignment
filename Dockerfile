@@ -26,7 +26,12 @@ RUN bash ./Miniforge3.sh -b -p $CONDA_PREFIX; \
     echo "mamba activate" >> .bashrc
 COPY ./environment.yml ./environment.yml
 RUN bash conda env create -f dev_environment.yml -y
-RUN cd ./project_image_dependencies/terraform; \
-    terraform init; \
-    terraform apply -yes; \
-    terraform state list
+RUN bash cd ./project_image_dependencies/terraform; \
+    terraform init; && \
+    terraform apply -yes; &&\
+    terraform state list; &&\
+    terraform output; && \
+    aws configure list; && \
+    conda activate pennymac_code_assignment -y; &&\
+    
+    terraform destroy
