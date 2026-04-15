@@ -34,9 +34,24 @@ class Lambda():
 
     
     @classmethod
-    def delete():
+    def delete(self):
         "Delete old snapshots from cloud"
-        pass
+        self.errors = []
+
+        for snapshot in self.old:
+            id = snapshot["SnapshotID"]
+            self.logger.info(f"Deleting snapshot {id}.\n")
+            if self.dry_run:
+                self.logger.info(f"Would have deleted snapshot {id}.\n")
+            else:
+                delete_error = self.ec2_session.delete_snapshot(SnapshotId=id)
+            if delete_error:
+                self.errors.append(Exception(delete_error, message="id"))
+        if self.errors:
+            self.logger.error(ExceptionGroup("Deletion incomplete.\n", self.errors))
+            raise
+
+
     
     @classmethod
     def connect(self):
