@@ -1,12 +1,21 @@
 import boto3
+import botocore.exceptions
 import logging
 import datetime
-def main(DELETE_THRESHOLD:int = 365, region:str="us-west-1", dry_run=True):
+import os
+def main(delete_threshold:int = 365, region:str="us-west-1", dry_run=True):
+    if not os.getenv(AWS_ACCESS_KEY_ID):
+        raise Exception("No AWS access id, please set 'AWS_ACCESS_KEY_ID' in your shell environment.")
+    if not os.getenv(AWS_SECRET_ACCESS_KEY):
+        raise Exception("No aws secret key, please set 'AWS_SECRET_ACCESS_KEY' in your shell environment.")
     #Use info level logging
     logger = logging.getLogger().setLevel(logging.INFO)
 
     #create_class_instance
-    aws_cleanup = Lambda(region, dry_run)
+    aws_cleanup = Lambda(logger, region, dry_run)
+    aws_cleanup.get_old(delete_threshold)
+    aws_cleanup.delete()
+    print(aws_cleanup)
 
 class Lambda():
     """Lambda Class"""
@@ -14,11 +23,12 @@ class Lambda():
         self.region = region
         self.dry_run = dry_run
         self.logger = logger_context
+        self.connect()
     
     @classmethod
     def get_old(self,max_age:int=None):
         "Get old snapshots from cloud"
-        self.max_age_dt = datetime.now(datetime.timezone.utc) - datetime.timedelta(days=max_age)
+        self.max_age_dt = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=max_age)
         self.old = []
         pagination = self.ec2_session.get_paginator("describe_snapshots")
         try:
@@ -28,7 +38,7 @@ class Lambda():
                     start_time = snapshot["StartTime"]
                     if start_time < self.max_age_dt:
                         self.old.append(snapshot)
-        except boto3.exceptions.ClientError as e:
+        except botocore.exceptions.ClientError as e:
             self.logger.error("Failed to fetch snapshots.\n")
             raise
 
@@ -61,6 +71,9 @@ class Lambda():
             self.token_session = self.aws_session.client("sts")
             self.ec2_session = self.aws_session.client("ec2", self.region)
             self.account_id = self.token_session.get_caller_identity()["Account"]
-        except boto3.exceptions.ClientError as e:
+        except botocore.exceptions.ClientError as e:
             self.logger.error("Failed to create AWS session.", e)
             raise
+
+if __name__ == "__main__":
+    main()

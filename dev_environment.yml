@@ -1,3 +1,4 @@
 name: pennymac_code_assignment
 dependencies:
    - boto3
+   - botocore
