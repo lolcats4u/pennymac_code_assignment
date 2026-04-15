@@ -1,0 +1,3 @@
+name: pennymac_code_assignment
+dependencies:
+   - boto3
