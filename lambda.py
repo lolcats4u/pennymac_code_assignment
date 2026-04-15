@@ -1,5 +1,6 @@
 import boto3
 import logging
+import datetime
 def main(DELETE_THRESHOLD:int = 365, region:str="us-west-1", dry_run=True):
     #Use info level logging
     logger = logging.getLogger().setLevel(logging.INFO)
@@ -15,12 +16,25 @@ class Lambda():
         self.logger = logger_context
     
     @classmethod
-    def get_old():
+    def get_old(self,max_age:int=None):
         "Get old snapshots from cloud"
-        pass
+        self.max_age_dt = datetime.now(datetime.timezone.utc) - datetime.timedelta(days=max_age)
+        self.old = []
+        pagination = self.ec2_session.get_paginator("describe_snapshots")
+        try:
+            pages = pagination.paginate(OwnerIDs=[self.account_id])
+            for page in pages:
+                for snapshot in page.get("Snapshots", []):
+                    start_time = snapshot["StartTime"]
+                    if start_time < self.max_age_dt:
+                        self.old.append(snapshot)
+        except boto3.exceptions.ClientError as e:
+            self.logger.error("Failed to fetch snapshots.\n")
+            raise
+
     
     @classmethod
-    def delete(max_age:int=None):
+    def delete():
         "Delete old snapshots from cloud"
         pass
     
@@ -28,10 +42,10 @@ class Lambda():
     def connect(self):
         try:
             "Connect to AWS"
-            aws_session = boto3.session.Session()
-            token_session = aws_session.client("sts")
-            ec2_session = aws_session.client("ec2", self.region)
-            aws_account_id = token_session.get_caller_identity()["Account"]
-        except boto3.ClientError as e:
+            self.aws_session = boto3.session.Session()
+            self.token_session = self.aws_session.client("sts")
+            self.ec2_session = self.aws_session.client("ec2", self.region)
+            self.account_id = self.token_session.get_caller_identity()["Account"]
+        except boto3.exceptions.ClientError as e:
             self.logger.error("Failed to create AWS session.", e)
             raise
