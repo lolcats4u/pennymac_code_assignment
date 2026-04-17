@@ -4,8 +4,11 @@ import logging
 import datetime
 import os
 
+def lambda_handler(event, context):
+    run_cleanup_dry_run()
+    return
 
-def main(delete_threshold:int = 365, region:str="us-west-1", dry_run=True):
+def run_cleanup_dry_run(delete_threshold:int = 365, region:str="us-west-1", dry_run=True):
     ########Remove before submission
     with open(f"{os.path.expanduser("~")}/aws.secrets") as file:
         for line in file:
@@ -20,12 +23,12 @@ def main(delete_threshold:int = 365, region:str="us-west-1", dry_run=True):
     logger = logging.getLogger().setLevel(logging.INFO)
 
     #create_class_instance
-    aws_cleanup = AWSLambda(logger_context=logger, region=region, dry_run=dry_run)
+    aws_cleanup = AWSCleanup(logger_context=logger, region=region, dry_run=dry_run)
     aws_cleanup.get_old(delete_threshold)
     aws_cleanup.delete()
     print(aws_cleanup)
 
-class AWSLambda():
+class AWSCleanup():
     """Lambda Class"""
     def __init__(self, logger_context:object, region:str, dry_run:bool):
         self.region = region
@@ -78,6 +81,3 @@ class AWSLambda():
         except botocore.exceptions.ClientError as e:
             self.logger.error("Failed to create AWS session.", e)
             raise
-
-if __name__ == "__main__":
-    main()

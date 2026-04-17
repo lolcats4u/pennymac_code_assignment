@@ -1,6 +1,81 @@
-provider "aws" {
-  region = "us-west-1"
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 3.27"
+    }
+  }
 }
+provider "aws" {
+  profile = "default"
+  region  = "us-west-1"
+}
+
+resource "aws_iam_role" "basic_lambda_role" {
+name   = "basic-lambda-role"
+assume_role_policy = <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "lambda.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+EOF
+}
+resource "aws_iam_policy" "basic_lambda_policy" {
+ 
+name         = "basic_lambda_policy"
+path         = "/"
+description  = "Basic IAM Policy for Lambda"
+policy = <<EOF
+{
+ "Version": "2012-10-17",
+ "Statement": [
+   {
+     "Action": [
+       "logs:CreateLogGroup",
+       "logs:CreateLogStream",
+       "logs:PutLogEvents"
+     ],
+     "Resource": "arn:aws:logs:*:*:*",
+     "Effect": "Allow"
+   }
+ ]
+}
+EOF
+}
+
+resource "aws_iam_role_policy_attachment" "policy_role_attachment" {
+role        = aws_iam_role.basic_lambda_role.name
+policy_arn  = aws_iam_policy.basic_lambda_policy.arn
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 data "aws_ami" "ubuntu" {
   most_recent = true
