@@ -4,41 +4,53 @@ import logging
 import datetime
 import os
 
+
 def lambda_handler(event, context):
     run_cleanup_dry_run()
     return
 
-def run_cleanup_dry_run(delete_threshold:int = 365, region:str="us-west-1", dry_run=True):
+
+def run_cleanup_dry_run(
+    delete_threshold: int = 365, region: str = "us-west-1", dry_run=True
+):
     ########Remove before submission
     with open(f"{os.path.expanduser("~")}/aws.secrets") as file:
         for line in file:
-            os.environ["AWS_ACCESS_KEY_ID"]=line.split(":")[0]
-            os.environ["AWS_SECRET_ACCESS_KEY"]=line.split(":")[1]
+            os.environ["AWS_ACCESS_KEY_ID"] = line.split(":")[0]
+            os.environ["AWS_SECRET_ACCESS_KEY"] = line.split(":")[1]
             break
     if not os.getenv("AWS_ACCESS_KEY_ID"):
-        raise Exception("No AWS access id, please set 'AWS_ACCESS_KEY_ID' in your shell environment.")
+        raise Exception(
+            "No AWS access id, please set 'AWS_ACCESS_KEY_ID' in your shell environment."
+        )
     if not os.getenv("AWS_SECRET_ACCESS_KEY"):
-        raise Exception("No aws secret key, please set 'AWS_SECRET_ACCESS_KEY' in your shell environment.")
-    #Use info level logging
+        raise Exception(
+            "No aws secret key, please set 'AWS_SECRET_ACCESS_KEY' in your shell environment."
+        )
+    # Use info level logging
     logger = logging.getLogger().setLevel(logging.INFO)
 
-    #create_class_instance
+    # create_class_instance
     aws_cleanup = AWSCleanup(logger_context=logger, region=region, dry_run=dry_run)
     aws_cleanup.get_old(delete_threshold)
     aws_cleanup.delete()
     print(aws_cleanup)
 
-class AWSCleanup():
+
+class AWSCleanup:
     """Lambda Class"""
-    def __init__(self, logger_context:object, region:str, dry_run:bool):
+
+    def __init__(self, logger_context: object, region: str, dry_run: bool):
         self.region = region
         self.dry_run = dry_run
         self.logger = logger_context
         self.connect()
-    
-    def get_old(self,max_age:int=None):
+
+    def get_old(self, max_age: int = None):
         "Get old snapshots from cloud"
-        self.max_age_dt = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=max_age)
+        self.max_age_dt = datetime.datetime.now(
+            datetime.timezone.utc
+        ) - datetime.timedelta(days=max_age)
         self.old = []
         pagination = self.ec2_session.get_paginator("describe_snapshots")
         try:
@@ -70,7 +82,7 @@ class AWSCleanup():
         if self.errors:
             self.logger.error(ExceptionGroup("Deletion incomplete.\n", self.errors))
             raise
-    
+
     def connect(self):
         try:
             "Connect to AWS"
