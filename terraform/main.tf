@@ -57,46 +57,20 @@ policy_arn  = aws_iam_policy.basic_lambda_policy.arn
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-data "aws_ami" "ubuntu" {
-  most_recent = true
-
-  filter {
-    name   = "name"
-    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
-  }
-
-  owners = ["099720109477"] # Canonical
+data "archive_file" "code_zip" {
+type        = "zip"
+source_dir  = "${path.module}/code/"
+output_path = "${path.module}/code/lambda.zip"
 }
 
-resource "aws_instance" "app_server" {
-  ami           = data.aws_ami.ubuntu.id
-  instance_type = var.instance_type
-
-  tags = {
-    Name = var.instance_name
-  }
+resource "aws_lambda_function" "terraform_pennymac_code_assignment" {
+filename                       = "${data.archive_file.code_zip.output_path}"
+function_name                  = "Pennymac Code Assignment"
+role                           = aws_iam_role.basic_lambda_role.arn
+handler                        = "index.lambda_handler"
+runtime                        = "python3.12"
+depends_on                     = [aws_iam_role_policy_attachment.policy_role_attachment]
 }
-
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
   version = "5.19.0"

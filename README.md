@@ -1,44 +1,57 @@
 # A Terraform and AWS Lambda Coding Assignbment
-You must have docker installed for this to work.
-AWS_ACCESS_KEY, and AWS_SECRET_ACCESS_KEY must be set in the environment
-where Docker is building
 
-## Step 1. Control the local execution environment.
-I do not know much about the dev machines at Pennymac so I cannot assume much about their installed software.
+## Requirements for running the software
+This project should run on an environment where bash is available. Do not use git 
+bash.
 
-### This project first creates a rockylinux image with the following installed
-1. Amazon Credentials
-2. Terraform cli
-3. AWScli2
-4. Miniforge
+The following software must be installed:
+    - awscli2
+    - terraform cli
+    - conda|miniconda|miniforge
 
-Then it creates a container from that image.
-### Tests
-There should be some tests to make sure these are properly installed.
+The following environment variables must be set:
+    - `AWS_ACCESS_KEY`
+    - `AWS_SECRET_ACCESS_KEY`
+The account selected must have IAM access key creation permissions.
 
-##Step 2. Create AWS resources
+Internet access is required.
+
+The terraform codee provisions resources in us-west-1 by default.
+
+## Step 1. Create a user with lambda execution permissions.
+    1.  run aws_profile_create.sh 
+     - user 'pennymac_code_assignment' will be 
+        created and will assume a role where 
+        `arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole` is 
+        assigned
+    2. Use the $access_key variable to set the `AWS_ACCESS_KEY`, `AWS_SECRET_ACCESS_KEY`
+        for your new user
+        - Note: I chose not to parse this .json because I'd need to download the js interpreter 
+        stack to do so, or create a very ugly regex.
+    3. run `aws_configure.sh`
+        - The profile will be selected and configured to be used by the terraform file.
+
+## Step 2. Create Lambda resources
 
 
-## Step 3. Deploy the lambda function.
+## Step 2. Deploy the lambda function.
 
 
 
 ## General Questions:
 1. IaC tool of choice: Terraform. 
-    I used Terraform because it seemed like the interviewers were interested in this technology.
+    I used Terraform because it seemed like the interviewers were interested in this 
+    technology. I was also interested in learning to use it for something practical.
 2. How to execute the terraform code.
-    Build the image with the provided dockerfile.
-    Create a container from the image.
+
 3. How to execute the lambda. There are multiple options:
-    a. Run the container from the image built by the included Dockerfile.
-    b. Create a conda environment from the dev_environment.yml and run it inside.
-    c. Import the file as a module.
+
 4. How to configure the lambda function within the vpc
-    The configuration is in the terraform main.tf file.
+
 5. Assumptions:
-    Docker engine is installed in a bash, or zsh environment.
+
     Initial build environment has internet access.
-    Initial build environment has access to docker hub
+    
     AWS region=us-west-2
 6. Monitoring
 You should be able to see this on Cloudwatch logs to this instance
