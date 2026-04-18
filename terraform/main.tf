@@ -1,3 +1,10 @@
+<<<<<<< HEAD
+=======
+<<<<<<<< HEAD:project_image_dependencies/terraform/main.tf
+provider "aws" {
+  region = "us-west-2"
+========
+>>>>>>> c59c29f (Getting better with terraform.)
 terraform {
   required_providers {
     aws = {
@@ -5,6 +12,10 @@ terraform {
       version = "~> 3.27"
     }
   }
+<<<<<<< HEAD
+=======
+>>>>>>>> c59c29f (Getting better with terraform.):terraform/main.tf
+>>>>>>> c59c29f (Getting better with terraform.)
 }
 provider "aws" {
   profile = "default"
@@ -57,6 +68,7 @@ policy_arn  = aws_iam_policy.basic_lambda_policy.arn
 }
 
 
+<<<<<<< HEAD
 data "archive_file" "code_zip" {
 type        = "zip"
 source_dir  = "${path.module}/code/"
@@ -115,3 +127,44 @@ resource "aws_iam_role_addition" "lambda_vpc_access" {
   role       = aws_iam_role.lambda_exec.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
 }
+=======
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+data "aws_ami" "ubuntu" {
+  most_recent = true
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
+  }
+
+  owners = ["099720109477"] # Canonical
+}
+
+resource "aws_instance" "app_server" {
+  ami           = data.aws_ami.ubuntu.id
+  instance_type = "t2.micro"
+
+  tags = {
+    Name = "pennymac_code_assignment"
+  }
+}
+>>>>>>> c59c29f (Getting better with terraform.)
